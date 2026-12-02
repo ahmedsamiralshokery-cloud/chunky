@@ -1,3 +1,4 @@
+const DEFAULT_PHONE="01211211424";
 const BLOBS={"logo": "img/logo.jpg", "wm": "img/wm.png", "bg": "img/bg.jpg", "m1": "img/menu-1.jpg", "m2": "img/menu-2.jpg", "IMG": {"pa": "img/th/pa.jpg", "fz": "img/th/fz.jpg", "tk": "img/th/tk.jpg", "mc": "img/th/mc.jpg", "cu": "img/th/cu.jpg", "mix": "img/th/mix.jpg", "ch": "img/th/ch.jpg", "jar": "img/th/jar.jpg", "cf": "img/th/cf.jpg", "cs": "img/th/cs.jpg", "wg": "img/th/wg.jpg", "on": "img/th/on.jpg", "cb": "img/th/cb.jpg", "O1": "img/offers/O1.jpg", "O2": "img/offers/O2.jpg", "O3": "img/offers/O3.jpg"}, "CIMG": {"st": "img/cat/st.jpg", "br": "img/cat/br.jpg", "tw": "img/cat/tw.jpg", "bc": "img/cat/bc.jpg", "bf": "img/cat/bf.jpg"}};
 const $=s=>document.querySelector(s),ar=s=>String(s).replace(/\d/g,d=>"٠١٢٣٤٥٦٧٨٩"[d]);
 const cart=new Map();
@@ -39,10 +40,36 @@ function show(c){cur=c;const ck=CAT[c];
 let cur,S=JSON.parse(JSON.stringify(window.MENU_DATA||{}));
 for(const k of["offers","sauces","msauces","areas"])S[k]=S[k]||[];S.menu=S.menu||{};S.customCIMG=S.customCIMG||{};S.customBLOBS=S.customBLOBS||{};
 for(const k in S.customBLOBS){if(BLOBS[k])BLOBS[k]=S.customBLOBS[k];}
+S.phone=String(S.phone||DEFAULT_PHONE).trim();
+const toEnDigits=s=>String(s||"").replace(/[٠-٩]/g,d=>"0123456789"["٠١٢٣٤٥٦٧٨٩".indexOf(d)]).replace(/[^\d+]/g,"");
+const waNumber=raw=>{
+ let d=toEnDigits(raw).replace(/^\+/,"").replace(/^00/,"");
+ if(!d)return "201211211424";
+ if(d.startsWith("0")&&d.length===11)return "2"+d;
+ if(d.startsWith("1")&&d.length===10)return "20"+d;
+ return d;
+};
+const dispNumber=raw=>{
+ const d=toEnDigits(raw).replace(/^\+/,"");
+ if(!d)return DEFAULT_PHONE;
+ if(d.startsWith("20")&&d.length===12)return "0"+d.slice(2);
+ return d;
+};
+function syncPhone(){
+ const p1=dispNumber(S.phone||DEFAULT_PHONE);
+ const wa=waNumber(S.phone||DEFAULT_PHONE);
+ document.querySelectorAll('[data-wa],a[href*="wa.me/"]').forEach(a=>{a.href="https://wa.me/"+wa});
+ if(!document.querySelector("[data-tel]")){
+  const firstTel=document.querySelector('footer a[href^="tel:"]');
+  if(firstTel)firstTel.dataset.tel="1";
+ }
+ document.querySelectorAll("[data-tel]").forEach(a=>{a.href="tel:"+p1;a.textContent=(a.dataset.icon||"")+p1});
+}
 const esc=s=>String(s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
 const feeOf=()=>{const o=$("#area").selectedOptions[0];return o&&o.dataset.f!==undefined?+o.dataset.f:null};
 function init(){
  document.querySelectorAll("[data-b]").forEach(e=>{e.src=BLOBS[e.dataset.b]});
+ syncPhone();
  $("#tabs").innerHTML="";
  Object.keys(S.menu).forEach(c=>{const b=document.createElement("button");b.textContent=c;b.role="tab";b.onclick=()=>show(c);$("#tabs").append(b)});
  const k=$("#area").value||"x";
@@ -56,15 +83,23 @@ $("#area").onchange=()=>{draw();adrFx()};
 $("#noteBtn").onclick=()=>{const n=$("#note");n.hidden=!n.hidden;if(!n.hidden)n.focus()};
 const src=o=>BLOBS.IMG[o.img]||o.img;
 function offersDraw(){$("#offers").hidden=!S.offers.length;$("#offerList").innerHTML=S.offers.map(o=>`<article class="offer">${o.img?`<img src="${src(o)}" alt="${esc(o.n)}" loading="lazy">`:""}<div><b>${ar(esc(o.n))}</b><b class="pr">${ar(+o.p||0)} جنيه</b></div>${o.d?`<div><span>${ar(esc(o.d))}</span></div>`:""}<div><button class="btn add-o" data-n="${esc(o.n)}" data-p="${+o.p||0}" data-s="${+o.s||0}" data-sp="${+o.sp||0}">أضف للطلب</button></div></article>`).join("")}
-const AR="مناطق التوصيل",OF="العروض",SA="صوصات الاكسترا",MSA="صوصات الوجبات",CAT_TAB="الأقسام",SI="صور الموقع والمنيو الورقي",GH="إعدادات GitHub";let adm;
-const rows=()=>adm===GH||adm===SI||adm===CAT_TAB?[]:adm===AR?S.areas:adm===SA?S.sauces:adm===MSA?S.msauces:adm===OF?S.offers:S.menu[adm];
+const AR="مناطق التوصيل",OF="العروض",SA="صوصات الاكسترا",MSA="صوصات الوجبات",CAT_TAB="الأقسام",SI="صور الموقع والمنيو الورقي",PH_TAB="رقم الواتساب",GH="إعدادات GitHub";let adm;
+const rows=()=>adm===GH||adm===SI||adm===CAT_TAB||adm===PH_TAB?[]:adm===AR?S.areas:adm===SA?S.sauces:adm===MSA?S.msauces:adm===OF?S.offers:S.menu[adm];
 const rd=f=>new Promise(r=>{const R=new FileReader();R.onload=()=>{const i=new Image();i.onload=()=>{const k=Math.min(1,640/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=i.width*k;c.height=i.height*k;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);r(c.toDataURL("image/jpeg",.78))};i.src=R.result};R.readAsDataURL(f)});
 function admDraw(){
  const menuKeys=Object.keys(S.menu);
- if(!menuKeys.includes(adm) && adm!==OF && adm!==MSA && adm!==SA && adm!==AR && adm!==CAT_TAB && adm!==SI && adm!==GH) {
+ if(!menuKeys.includes(adm) && adm!==OF && adm!==MSA && adm!==SA && adm!==AR && adm!==CAT_TAB && adm!==SI && adm!==PH_TAB && adm!==GH) {
   adm=menuKeys[0];
  }
- $("#admTabs").innerHTML=[...menuKeys,CAT_TAB,OF,MSA,SA,AR,SI,GH].map(c=>`<button aria-selected="${c===adm}" data-c="${esc(c)}">${c}</button>`).join("");
+ $("#admTabs").innerHTML=[...menuKeys,CAT_TAB,OF,MSA,SA,AR,PH_TAB,SI,GH].map(c=>`<button aria-selected="${c===adm}" data-c="${esc(c)}">${c}</button>`).join("");
+ if(adm===PH_TAB){
+  const curWa=waNumber(S.phone||DEFAULT_PHONE);
+  $("#admBody").innerHTML='<p>تغيير رقم الواتساب الخاص بالطلبات (بيتحفظ على GitHub وبيتغير تلقائيًا في الموقع والطلبات):</p>'+
+   '<label for="admPhone">رقم الواتساب الرئيسي (مثال: 01211211424)</label>'+
+   '<input id="admPhone" type="tel" dir="ltr" value="'+esc(S.phone||DEFAULT_PHONE)+'" placeholder="01211211424" autocomplete="off">'+
+   '<p id="phPrev" style="font-size:.88rem;color:var(--mut);margin:-.2rem 0 .8rem">رابط الواتساب: <b dir="ltr">wa.me/'+esc(curWa)+'</b></p>';
+  return;
+ }
  if(adm===GH){const c=ghCfg();$("#admBody").innerHTML='<p>التعديلات بتتحفظ على GitHub (ملف js/menu-data.js). ادخل البيانات مرة واحدة، وبتتحفظ على جهازك بس.</p>'+[["ghOwner","اسم حساب GitHub (owner)",c.owner],["ghRepo","اسم المستودع (repo)",c.repo],["ghBranch","الفرع (branch)",c.branch]].map(([id,l,v])=>`<label for="${id}">${l}</label><input id="${id}" value="${esc(v)}" autocomplete="off">`).join("")+'<label for="ghToken">التوكن (Fine-grained، صلاحية Contents: Read and write)</label><input id="ghToken" type="password" value="'+esc(c.token)+'" autocomplete="off">';return}
  if(adm===CAT_TAB){
   let h='<p>إدارة أسامي أقسام المنيو (تعديل، حذف، أو إضافة قسم جديد):</p>';
@@ -92,6 +127,12 @@ function admDraw(){
 $("#admBody").oninput=e=>{
  const t=e.target;
  if(t.id&&t.id.startsWith("gh")){try{localStorage.setItem(t.id,t.value)}catch(_){}return}
+ if(t.id==="admPhone"){
+  S.phone=t.value.trim();
+  syncPhone();
+  const pv=$("#phPrev");if(pv)pv.innerHTML='رابط الواتساب: <b dir="ltr">wa.me/'+esc(waNumber(S.phone||DEFAULT_PHONE))+'</b>';
+  return;
+ }
  if(t.dataset.oldcat!==undefined){
   const oldName=t.dataset.oldcat;
   const newName=t.value.trim();
@@ -168,7 +209,7 @@ async function ghFixSite(){const c=ghClean(ghCfg());if(location.protocol!=="http
 $("#admSave").onclick=async()=>{
  const m=$("#admMsg");
  for(const c in S.menu)S.menu[c]=S.menu[c].filter(r=>String(r[0]).trim());
- S.areas=S.areas.filter(r=>String(r[0]).trim());S.sauces=S.sauces.filter(r=>String(r[0]).trim());S.msauces=S.msauces.filter(r=>String(r[0]).trim());S.offers=S.offers.filter(o=>String(o.n).trim());
+ S.phone=dispNumber(S.phone||DEFAULT_PHONE);S.areas=S.areas.filter(r=>String(r[0]).trim());S.sauces=S.sauces.filter(r=>String(r[0]).trim());S.msauces=S.msauces.filter(r=>String(r[0]).trim());S.offers=S.offers.filter(o=>String(o.n).trim());
  init();admDraw();m.textContent="بنحفظ على GitHub…";
  try{await ghSave();const fx=await ghFixSite().catch(()=>false);m.textContent="اتحفظ على GitHub. التعديل هيظهر لكل الزباين خلال دقيقة تقريبًا."+(fx?" وتم ضبط رابط صورة معاينة اللينك.":"")}catch(e){m.textContent="الحفظ مشتغلش: "+(e&&e.name==="TypeError"?"مقدرتش أوصل لـ GitHub. اتأكد إن خانة المستودع فيها اسم المستودع بس (chunky) من غير اسم الحساب، وإن النت شغال، ومفيش VPN أو مانع إعلانات.":e.message)}
 };
@@ -237,5 +278,5 @@ $("#send").onclick=()=>{
  const L=a.map((i,k)=>`${k+1}) ${i.n} × ${i.q} = ${i.q*i.p} جنيه`).join("\n");
  const msg=ar(`طلب جديد من موقع تشانكي\n\n${L}\n\nالمنتجات: ${t} جنيه\nالتوصيل (${$("#area").selectedOptions[0].dataset.n}): ${f==null?"هنتفق عليه":f+" جنيه"}\nالإجمالي: ${t+(f||0)} جنيه\n\n${nm?"الاسم: "+nm+"\n":""}التليفون: ${ph}\nالعنوان: ${ad}${nt?"\nملاحظات: "+nt:""}`);
  saveOrder({source:"web",customer:{name:nm,phone:ph,address:ad,area:$("#area").selectedOptions[0].dataset.n},items:a.map(i=>({name:i.n,qty:i.q,price:i.p})),subtotal:t,deliveryFee:f==null?null:f,total:t+(f||0),note:nt}).catch(e=>console.warn("order not saved",e));
- window.open("https://wa.me/201211211424?text="+encodeURIComponent(msg),"_blank");
+ window.open("https://wa.me/"+waNumber(S.phone||DEFAULT_PHONE)+"?text="+encodeURIComponent(msg),"_blank");
 };
